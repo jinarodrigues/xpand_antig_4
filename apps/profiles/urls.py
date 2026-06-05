@@ -13,6 +13,8 @@ urlpatterns = [
     path("links/toggle/<int:pk>/", views.toggle_link_view, name="toggle_link"),
     path("links/delete/<int:pk>/", views.delete_link_view, name="delete_link"),
     path("links/sort/", views.sort_links_view, name="sort_links"),
+    path("links/list/", views.links_list_view, name="links_list"),
+    path("links/edit/<int:pk>/", views.edit_link_view, name="edit_link"),
     path("links/analytics/<int:pk>/", views.link_analytics_view, name="link_analytics"),
     path("theme/update/", views.update_theme_view, name="update_theme"),
 ]

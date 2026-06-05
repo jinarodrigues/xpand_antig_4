@@ -176,20 +176,20 @@ class ViewsIntegrationTest(TestCase):
         self.assertContains(response, f'hx-get="/testprofile/capture/{self.link.id}/"')
         self.assertContains(response, '<button')
 
-    def test_public_profile_authenticated_renders_static_divs(self):
+    def test_public_profile_owner_renders_direct_links(self):
         self.client.force_login(self.user)
         url = reverse("leads:public_profile", kwargs={"handle": "testprofile"})
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, f'hx-get="/testprofile/capture/{self.link.id}/"')
-        self.assertContains(response, '<div class="w-full text-left p-4 rounded-2xl')
+        self.assertContains(response, f'href="{self.link.url}"')
 
     def test_public_profile_go_to_dashboard_flow(self):
         self.client.force_login(self.user)
         url = reverse("leads:public_profile", kwargs={"handle": "testprofile"})
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Go to Dashboard")
+        self.assertContains(response, "Dashboard")
         
         dashboard_url = reverse("profiles:dashboard")
         response = self.client.get(dashboard_url)
@@ -216,14 +216,14 @@ class ViewsIntegrationTest(TestCase):
         }
         response = self.client.post(url, payload)
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Details Saved")
+        self.assertContains(response, "You're all set!")
         self.assertTrue(Lead.objects.filter(name="Bob").exists())
 
     def test_capture_lead_get_renders_form_fields(self):
         url = reverse("leads:capture_lead", kwargs={"handle": "testprofile", "link_id": self.link.id})
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Before we connect you...")
+        self.assertContains(response, "Before we connect you")
         self.assertContains(response, "Your Name")
 
     def test_capture_lead_honeypot_silently_ignored(self):
@@ -416,5 +416,79 @@ class ViewsIntegrationTest(TestCase):
         self.assertContains(response, "Mobile")
         self.assertContains(response, "Safari")
         self.assertContains(response, "1 lead")
+
+    def test_links_list_view_authenticated(self):
+        self.client.force_login(self.user)
+        url = reverse("profiles:links_list")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Chat")
+
+    def test_links_list_view_anonymous(self):
+        url = reverse("profiles:links_list")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 302)  # Redirects to login
+
+    def test_edit_link_view_get_authenticated(self):
+        self.link.surface_type = "group"
+        self.link.save()
+        self.client.force_login(self.user)
+        url = reverse("profiles:edit_link", kwargs={"pk": self.link.pk})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="Chat"')
+        self.assertContains(response, 'value="https://wa.me/919999999999"')
+        self.assertContains(response, 'selected')  # Group option is selected
+
+    def test_edit_link_view_post_success(self):
+        self.client.force_login(self.user)
+        url = reverse("profiles:edit_link", kwargs={"pk": self.link.pk})
+        payload = {
+            "label": "Updated Label",
+            "url": "https://wa.me/918888888888",
+            "surface_type": "group"
+        }
+        response = self.client.post(url, payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b"")
+        self.assertIn("closeEditModal", response["HX-Trigger"])
+        self.assertIn("linkListChanged", response["HX-Trigger"])
+        
+        self.link.refresh_from_db()
+        self.assertEqual(self.link.label, "Updated Label")
+        self.assertEqual(self.link.url, "https://wa.me/918888888888")
+        self.assertEqual(self.link.surface_type, "group")
+
+    def test_edit_link_view_post_validation_error(self):
+        self.client.force_login(self.user)
+        url = reverse("profiles:edit_link", kwargs={"pk": self.link.pk})
+        payload = {
+            "label": "Updated Label",
+            "url": "https://example.com/invalid",
+            "surface_type": "group"
+        }
+        response = self.client.post(url, payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Only WhatsApp links are allowed on XPAND.")
+        
+        self.link.refresh_from_db()
+        self.assertNotEqual(self.link.label, "Updated Label")
+
+    def test_edit_link_view_forbidden(self):
+        other_user = User.objects.create_user(phone_number="+918888888888")
+        self.client.force_login(other_user)
+        url = reverse("profiles:edit_link", kwargs={"pk": self.link.pk})
+        
+        # Should return 404 since it's not the owner's link
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 404)
+        
+        response = self.client.post(url, {
+            "label": "Hack Attempt",
+            "url": "https://wa.me/918888888888",
+            "surface_type": "group"
+        })
+        self.assertEqual(response.status_code, 404)
+
 
 

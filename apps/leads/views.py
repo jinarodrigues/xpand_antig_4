@@ -18,10 +18,18 @@ def public_profile_view(request, handle):
     if not profile.is_visible and (not request.user.is_authenticated or request.user.profile != profile):
         return render(request, "leads/private_profile.html", {"profile": profile}, status=403)
         
+    is_owner = False
+    if request.user.is_authenticated:
+        try:
+            is_owner = (request.user.profile == profile)
+        except Profile.DoesNotExist:
+            pass
+
     links = profile.links.filter(is_active=True).order_by("sort_order", "created_at")
     return render(request, "leads/public_profile.html", {
         "profile": profile,
-        "links": links
+        "links": links,
+        "is_owner": is_owner
     })
 
 def capture_lead_view(request, handle, link_id):
@@ -132,7 +140,7 @@ def export_leads_view(request):
             lead.email,
             lead.whatsapp_number,
             lead.link_label_snapshot,
-            lead.get_surface_type_display() if lead.link else "Deleted",
+            lead.link.get_surface_type_display() if lead.link else "Deleted",
             lead.message,
             lead.ip_address,
             lead.created_at.strftime("%Y-%m-%d %H:%M:%S")

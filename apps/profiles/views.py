@@ -339,3 +339,55 @@ def link_analytics_view(request, pk):
         "browsers": browsers,
         "daily_stats": daily_stats
     })
+
+@login_required
+def links_list_view(request):
+    profile = get_object_or_404(Profile, user=request.user)
+    links = profile.links.all().order_by("sort_order", "created_at")
+    return render(request, "profiles/partials/links_list.html", {"links": links})
+
+@login_required
+def edit_link_view(request, pk):
+    profile = get_object_or_404(Profile, user=request.user)
+    link = get_object_or_404(Link, pk=pk, profile=profile)
+    
+    if request.method == "POST":
+        label = request.POST.get("label", "").strip()
+        url = request.POST.get("url", "").strip()
+        surface_type = request.POST.get("surface_type", "").strip()
+        
+        if not label or not url or not surface_type:
+            return render(request, "profiles/partials/edit_link_form.html", {
+                "link": link,
+                "error": "All fields are required.",
+                "submitted_label": label,
+                "submitted_url": url,
+                "submitted_surface_type": surface_type,
+            })
+            
+        link.label = label
+        link.url = url
+        link.surface_type = surface_type
+        
+        try:
+            link.full_clean()
+            link.save()
+            response = HttpResponse("")
+            response["HX-Trigger"] = "closeEditModal,linkListChanged"
+            return response
+        except ValidationError as e:
+            msg = e.messages[0] if isinstance(e.messages, list) else str(e)
+            return render(request, "profiles/partials/edit_link_form.html", {
+                "link": link,
+                "error": msg,
+                "submitted_label": label,
+                "submitted_url": url,
+                "submitted_surface_type": surface_type,
+            })
+            
+    return render(request, "profiles/partials/edit_link_form.html", {
+        "link": link,
+        "submitted_label": link.label,
+        "submitted_url": link.url,
+        "submitted_surface_type": link.surface_type,
+    })
