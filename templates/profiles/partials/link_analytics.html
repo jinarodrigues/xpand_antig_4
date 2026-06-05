@@ -1,0 +1,99 @@
+<div class="space-y-6">
+    <!-- Modal Header -->
+    <div class="border-b border-theme-border pb-4">
+        <h3 class="text-lg font-bold text-theme-text">{{ link.label }}</h3>
+        <p class="text-xs text-theme-muted mt-1 truncate">{{ link.url }}</p>
+    </div>
+
+    <!-- Stat Cards Grid -->
+    <div class="grid grid-cols-3 gap-3">
+        <!-- Views -->
+        <div class="bg-theme-bg border border-theme-border p-4 rounded-xl text-center">
+            <span class="block text-[10px] text-theme-muted uppercase tracking-wider font-semibold">Form Clicks</span>
+            <span class="block text-xl font-extrabold text-theme-text mt-1">{{ views }}</span>
+        </div>
+        <!-- Leads -->
+        <div class="bg-theme-bg border border-theme-border p-4 rounded-xl text-center">
+            <span class="block text-[10px] text-theme-muted uppercase tracking-wider font-semibold">Leads Submitted</span>
+            <span class="block text-xl font-extrabold text-emerald-500 mt-1">{{ leads_count }}</span>
+        </div>
+        <!-- Rate -->
+        <div class="bg-theme-bg border border-theme-border p-4 rounded-xl text-center">
+            <span class="block text-[10px] text-theme-muted uppercase tracking-wider font-semibold">Conversion</span>
+            <span class="block text-xl font-extrabold text-indigo-400 mt-1">{{ conversion_rate }}%</span>
+        </div>
+    </div>
+
+    <!-- 7-Day History -->
+    <div class="bg-theme-bg border border-theme-border p-4 rounded-xl space-y-3">
+        <h4 class="text-xs font-semibold uppercase tracking-wider text-theme-label">Leads History (Last 7 Days)</h4>
+        <div class="flex items-end justify-between h-20 pt-4 px-2">
+            {% for stat in daily_stats %}
+            <div class="flex flex-col items-center flex-1 group relative">
+                <!-- Tooltip -->
+                <span class="absolute -top-6 bg-slate-900 text-white text-[10px] px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow border border-slate-700">
+                    {{ stat.count }} lead{{ stat.count|pluralize }}
+                </span>
+                <!-- Bar (dynamic height based on count, max count limits height) -->
+                <div class="w-4 bg-emerald-500 rounded-t hover:bg-emerald-400 transition-colors"
+                     style="height: {% if leads_count > 0 %}{% widthratio stat.count leads_count 60 %}{% else %}0{% endif %}px; min-height: {% if stat.count > 0 %}4px{% else %}1px{% endif %};">
+                </div>
+                <span class="text-[9px] text-theme-muted mt-2 font-medium">{{ stat.date }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Breakdowns Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Devices Split -->
+        <div class="bg-theme-bg border border-theme-border p-4 rounded-xl space-y-3">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-theme-label">Device Split</h4>
+            <div class="space-y-2">
+                <!-- Mobile -->
+                <div>
+                    <div class="flex justify-between text-[11px] font-medium mb-1">
+                        <span class="text-theme-text">Mobile</span>
+                        <span class="text-theme-muted">{{ devices.Mobile }}</span>
+                    </div>
+                    <div class="w-full bg-theme-input rounded-full h-2 overflow-hidden border border-theme-input-border">
+                        <div class="bg-emerald-500 h-full rounded-full transition-all"
+                             style="width: {% if leads_count > 0 %}{% widthratio devices.Mobile leads_count 100 %}{% else %}0{% endif %}%;"></div>
+                    </div>
+                </div>
+                <!-- Desktop -->
+                <div>
+                    <div class="flex justify-between text-[11px] font-medium mb-1">
+                        <span class="text-theme-text">Desktop</span>
+                        <span class="text-theme-muted">{{ devices.Desktop }}</span>
+                    </div>
+                    <div class="w-full bg-theme-input rounded-full h-2 overflow-hidden border border-theme-input-border">
+                        <div class="bg-indigo-400 h-full rounded-full transition-all"
+                             style="width: {% if leads_count > 0 %}{% widthratio devices.Desktop leads_count 100 %}{% else %}0{% endif %}%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Browser Split -->
+        <div class="bg-theme-bg border border-theme-border p-4 rounded-xl space-y-3">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-theme-label">Browsers</h4>
+            <div class="space-y-2 text-[11px]">
+                {% for browser, count in browsers.items %}
+                {% if count > 0 or leads_count == 0 %}
+                <div>
+                    <div class="flex justify-between font-medium mb-1">
+                        <span class="text-theme-text">{{ browser }}</span>
+                        <span class="text-theme-muted">{{ count }}</span>
+                    </div>
+                    <div class="w-full bg-theme-input rounded-full h-1.5 overflow-hidden border border-theme-input-border">
+                        <div class="bg-emerald-500 h-full rounded-full transition-all"
+                             style="width: {% if leads_count > 0 %}{% widthratio count leads_count 100 %}{% else %}0{% endif %}%;"></div>
+                    </div>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>

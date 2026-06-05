@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}{{ profile.display_name }}'s WhatsApp Profile{% endblock %}
+
+{% block extra_head %}
+<style>
+    body {
+        {% if profile.theme == 'light' %}
+            background-color: #f8fafc !important;
+            color: #0f172a !important;
+        {% elif profile.theme == 'whatsapp-green' %}
+            background-color: #064e3b !important;
+            background-image: linear-gradient(to bottom, #022c22, #064e3b) !important;
+            color: #ecfdf5 !important;
+        {% else %}
+            background-color: #020617 !important;
+            color: #f1f5f9 !important;
+        {% endif %}
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Page Container -->
+<div class="min-h-screen flex flex-col justify-between p-6 transition-all-200 
+    {% if profile.theme == 'light' %}bg-slate-50 text-slate-900
+    {% elif profile.theme == 'whatsapp-green' %}bg-gradient-to-b from-emerald-950 to-emerald-900 text-emerald-50
+    {% else %}bg-slate-950 text-slate-100{% endif %}"
+    x-data="{ openModal: false }"
+    @close-modal.window="openModal = false">
+
+    <!-- Header Navigation Bar -->
+    <div class="max-w-xl w-full mx-auto flex justify-between items-center py-3 px-4 rounded-xl border border-dashed
+        {% if profile.theme == 'light' %}bg-white border-slate-200 text-slate-700
+        {% elif profile.theme == 'whatsapp-green' %}bg-emerald-950/40 border-emerald-900/40 text-emerald-100
+        {% else %}bg-slate-900/40 border-slate-800/40 text-slate-400{% endif %}">
+        <span class="text-xs font-bold tracking-wider">XPAND</span>
+        <div class="flex items-center space-x-3">
+            {% if request.user.is_authenticated %}
+                <a href="{% url 'profiles:dashboard' %}" class="text-xs font-bold text-emerald-400 hover:underline">
+                    Go to Dashboard
+                </a>
+            {% else %}
+                <a href="{% url 'authentication:login' %}" class="text-xs font-bold text-emerald-400 hover:underline">
+                    Sign in
+                </a>
+                <span class="opacity-30">|</span>
+                <a href="{% url 'authentication:login' %}" class="text-xs font-medium hover:text-white transition-colors">
+                    Create Profile
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Profile Header -->
+    <div class="max-w-xl w-full mx-auto mt-12 text-center space-y-4">
+        <!-- Profile Photo / Initial circle icon -->
+        <div class="w-20 h-20 rounded-full flex items-center justify-center overflow-hidden mx-auto shadow-md
+            {% if profile.theme == 'light' %}bg-slate-200 text-slate-700
+            {% elif profile.theme == 'whatsapp-green' %}bg-emerald-900 text-white border border-emerald-800
+            {% else %}bg-slate-900 text-white border border-slate-800{% endif %}">
+            {% if profile.avatar %}
+                <img src="{{ profile.avatar.url }}" alt="{{ profile.display_name }}" class="w-full h-full object-cover">
+            {% else %}
+                <span class="text-3xl font-extrabold">{{ profile.display_name|slice:":1"|upper }}</span>
+            {% endif %}
+        </div>
+        
+        <div>
+            <h1 class="text-xl font-bold tracking-tight">
+                {{ profile.display_name }}'s WhatsApp Profile
+            </h1>
+            {% if profile.bio %}
+                <p class="text-sm mt-2 max-w-sm mx-auto font-medium
+                    {% if profile.theme == 'light' %}text-slate-600
+                    {% elif profile.theme == 'whatsapp-green' %}text-emerald-200/80
+                    {% else %}text-slate-400{% endif %}">
+                    {{ profile.bio }}
+                </p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- CTA Links List -->
+    <div class="max-w-xl w-full mx-auto mt-8 flex-grow space-y-4">
+        {% for l in links %}
+            {% if request.user.is_authenticated %}
+                <div class="w-full text-left p-4 rounded-2xl flex justify-between items-center transition-all-200 font-semibold shadow-sm
+                    {% if profile.theme == 'light' %}bg-white text-slate-800 border border-slate-200
+                    {% elif profile.theme == 'whatsapp-green' %}bg-emerald-950 text-white border border-emerald-800
+                    {% else %}bg-slate-900 text-slate-100 border border-slate-800{% endif %}">
+                    
+                    <div class="flex items-center space-x-4">
+                        <!-- Icon based on type -->
+                        <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs
+                            {% if profile.theme == 'light' %}bg-slate-100 text-slate-500
+                            {% elif profile.theme == 'whatsapp-green' %}bg-emerald-900 text-emerald-400
+                            {% else %}bg-slate-950 text-slate-400{% endif %}">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                            </svg>
+                        </span>
+                        <div>
+                            <p class="text-xs uppercase tracking-wider text-slate-500 font-bold">
+                                {{ l.get_surface_type_display }}
+                            </p>
+                            <p class="text-sm mt-0.5">{{ l.cta_text }}</p>
+                        </div>
+                    </div>
+                    
+                    <svg class="w-5 h-5 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                </div>
+            {% else %}
+                <button hx-get="{% url 'leads:capture_lead' profile.handle l.id %}" hx-target="#capture-form-container" hx-swap="innerHTML"
+                    @click="openModal = true"
+                    class="w-full text-left p-4 rounded-2xl flex justify-between items-center transition-all-200 font-semibold group shadow-sm hover:shadow-md
+                    {% if profile.theme == 'light' %}bg-white hover:bg-slate-100/80 text-slate-800 border border-slate-200
+                    {% elif profile.theme == 'whatsapp-green' %}bg-emerald-950 hover:bg-emerald-900 text-white border border-emerald-800
+                    {% else %}bg-slate-900 hover:bg-slate-850 text-slate-100 border border-slate-800{% endif %}">
+                    
+                    <div class="flex items-center space-x-4">
+                        <!-- Icon based on type -->
+                        <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs
+                            {% if profile.theme == 'light' %}bg-slate-100 text-slate-500
+                            {% elif profile.theme == 'whatsapp-green' %}bg-emerald-900 text-emerald-400
+                            {% else %}bg-slate-950 text-slate-400{% endif %}">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                            </svg>
+                        </span>
+                        <div>
+                            <p class="text-xs uppercase tracking-wider text-slate-500 font-bold group-hover:text-emerald-500 transition-colors">
+                                {{ l.get_surface_type_display }}
+                            </p>
+                            <p class="text-sm mt-0.5">{{ l.cta_text }}</p>
+                        </div>
+                    </div>
+                    
+                    <svg class="w-5 h-5 opacity-50 group-hover:opacity-100 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                </button>
+            {% endif %}
+        {% empty %}
+            <p class="text-sm text-center py-12 opacity-50 font-medium">This profile is not sharing any links yet.</p>
+        {% endfor %}
+    </div>
+
+    <!-- Footer branding -->
+    <div class="max-w-xl w-full mx-auto mt-16 text-center">
+        <p class="text-[10px] tracking-widest uppercase font-bold opacity-30">
+            Made with 💚 on XPAND
+        </p>
+    </div>
+
+    <!-- Lead Capture Form Modal Backdrop -->
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+         x-show="openModal" x-cloak x-transition.opacity>
+        
+        <!-- Modal Panel -->
+        <div class="max-w-md w-full p-6 rounded-2xl shadow-2xl relative transition-all border
+            {% if profile.theme == 'light' %}bg-white text-slate-900 border-slate-200
+            {% elif profile.theme == 'whatsapp-green' %}bg-emerald-950 text-emerald-50 border-emerald-900
+            {% else %}bg-slate-900 text-slate-100 border-slate-800{% endif %}"
+            @click.away="openModal = false">
+            
+            <!-- Close Button -->
+            <button @click="openModal = false" class="absolute top-4 right-4 opacity-50 hover:opacity-100 transition-opacity">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+
+            <!-- Container where fields will load -->
+            <div id="capture-form-container" class="mt-4">
+                <div class="text-center py-8">
+                    <p class="text-xs opacity-50">Loading lead capture form...</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Cookie Consent Banner -->
+    <div x-data="{ showBanner: !localStorage.getItem('cookie_consent') }"
+         x-show="showBanner"
+         x-transition
+         class="fixed bottom-4 left-4 right-4 md:right-auto md:max-w-sm z-50 p-4 rounded-xl shadow-xl border flex flex-col space-y-3 transition-all-200
+         {% if profile.theme == 'light' %}bg-white border-slate-200 text-slate-700
+         {% elif profile.theme == 'whatsapp-green' %}bg-emerald-950 border-emerald-900 text-emerald-100
+         {% else %}bg-slate-900 border-slate-800 text-slate-300{% endif %}">
+        <p class="text-xs font-medium leading-relaxed">
+            We use cookies to analyze traffic and remember your theme settings.
+        </p>
+        <div class="flex justify-end">
+            <button @click="localStorage.setItem('cookie_consent', 'true'); showBanner = false"
+                class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-[10px] font-bold uppercase tracking-wider text-white rounded-lg transition-all-200">
+                Accept
+            </button>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

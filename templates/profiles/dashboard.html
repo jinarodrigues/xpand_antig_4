@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+
+{% block title %}XPAND - Dashboard{% endblock %}
+
+{% block extra_head %}
+<!-- SortableJS for reordering links -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+
+<!-- Dynamic dashboard theme overrides -->
+<style id="dashboard-theme-styles">
+    :root {
+        {% if profile.theme == 'light' %}
+            --bg-color: #f9fafb;
+            --text-color: #111827;
+            --card-bg: #ffffff;
+            --border-color: #e5e7eb;
+            --input-bg: #f9fafb;
+            --input-border: #d1d5db;
+            --input-text: #111827;
+            --label-text: #4b5563;
+            --muted-text: #6b7280;
+            --hover-bg: #f3f4f6;
+            --button-bg: #f3f4f6;
+            --button-border: #d1d5db;
+            --button-active: #111827;
+            --button-active-text: #ffffff;
+            --button-active-border: #111827;
+        {% elif profile.theme == 'whatsapp-green' %}
+            --bg-color: #0d3b2e;
+            --text-color: #ffffff;
+            --card-bg: #0f4d3c;
+            --border-color: #065f46;
+            --input-bg: #0d3b2e;
+            --input-border: #047857;
+            --input-text: #ffffff;
+            --label-text: #d1fae5;
+            --muted-text: #a7f3d0;
+            --hover-bg: #064e3b;
+            --button-bg: #0d3b2e;
+            --button-border: #047857;
+            --button-active: #047857;
+            --button-active-text: #ffffff;
+            --button-active-border: #059669;
+        {% else %} /* dark */
+            --bg-color: #0a1628;
+            --text-color: #ffffff;
+            --card-bg: #0d1b2e;
+            --border-color: #374151;
+            --input-bg: #0a1628;
+            --input-border: #374151;
+            --input-text: #ffffff;
+            --label-text: #d1d5db;
+            --muted-text: #9ca3af;
+            --hover-bg: #1f2937;
+            --button-bg: #0a1628;
+            --button-border: #374151;
+            --button-active: #374151;
+            --button-active-text: #ffffff;
+            --button-active-border: #4b5563;
+        {% endif %}
+    }
+    body {
+        background-color: var(--bg-color) !important;
+        color: var(--text-color) !important;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col bg-theme-bg text-theme-text font-sans" x-data="{ openAnalytics: false }" @close-analytics.window="openAnalytics = false">
+    <!-- Header -->
+    <header class="border-b border-theme-border px-6 py-4 flex-shrink-0 bg-theme-card">
+        <div class="max-w-[1400px] mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="text-xl font-bold tracking-wider">XPAND</div>
+                <span class="text-xs text-theme-muted font-medium bg-theme-bg border border-theme-border px-2 py-0.5 rounded-md">v1.0.0</span>
+            </div>
+            <div class="flex items-center gap-6">
+                <div class="text-right">
+                    <p class="text-[10px] text-theme-muted uppercase tracking-wider font-semibold">Logged in as</p>
+                    <p class="text-xs font-bold">{{ request.user.phone_number }}</p>
+                </div>
+                <form action="{% url 'authentication:logout' %}" method="post" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="px-4 py-2 border border-theme-border rounded-lg text-xs font-semibold bg-theme-btn-bg text-theme-text hover:bg-theme-hover transition-colors">
+                        Log out
+                    </button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <main class="flex-grow max-w-[1400px] w-full mx-auto p-6 space-y-6">
+        
+        <!-- Row 1: Profile Settings (Left) & WhatsApp CTAs (Right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-[400px_1fr] gap-6">
+            
+            <!-- WhatsApp Profile Settings Card -->
+            <div class="border border-theme-border p-5 rounded-xl bg-theme-card space-y-5 shadow-sm h-full">
+                <div>
+                    <h2 class="text-base font-semibold tracking-tight">WhatsApp Profile Settings</h2>
+                    <div class="mt-1 flex items-center gap-1.5">
+                        <span class="text-xs text-theme-muted">Handle:</span>
+                        <a href="/{{ profile.handle }}/" target="_blank" class="text-xs font-bold text-emerald-500 hover:underline">
+                            xpand.so/{{ profile.handle }}
+                        </a>
+                    </div>
+                </div>
+
+                <form hx-post="{% url 'profiles:update_profile' %}" hx-target="#profile-msg" class="space-y-4" enctype="multipart/form-data" hx-encoding="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <!-- Profile Photo Section -->
+                    <div class="flex items-center gap-4 mb-4" x-data="{ imgPreview: '{% if profile.avatar %}{{ profile.avatar.url }}{% endif %}' }">
+                        <div class="w-14 h-14 rounded-full bg-theme-input border border-theme-input-border flex items-center justify-center overflow-hidden">
+                            <template x-if="imgPreview">
+                                <img :src="imgPreview" alt="Profile Avatar" class="w-full h-full object-cover">
+                            </template>
+                            <template x-if="!imgPreview">
+                                <svg class="w-6 h-6 text-theme-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                </svg>
+                            </template>
+                        </div>
+                        <div>
+                            <input type="file" name="avatar" id="avatar-input" accept="image/png, image/jpeg, image/gif" class="hidden"
+                                @change="const file = $event.target.files[0]; if (file) { const reader = new FileReader(); reader.onload = (e) => { imgPreview = e.target.result; }; reader.readAsDataURL(file); }">
+                            <button type="button" onclick="document.getElementById('avatar-input').click()"
+                                class="text-xs px-3 py-1.5 border border-theme-border rounded-lg bg-theme-btn-bg text-theme-text hover:bg-theme-hover transition-colors font-semibold">
+                                Upload Photo
+                            </button>
+                            <p class="text-[10px] text-theme-muted mt-1">JPG, PNG or GIF (max. 2MB)</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="display_name" class="block text-[10px] font-semibold uppercase tracking-wider text-theme-label mb-1.5">Display Name</label>
+                        <input type="text" name="display_name" id="display_name" value="{{ profile.display_name }}" required
+                            placeholder="Ex: Jane Doe"
+                            class="w-full bg-theme-input border border-theme-input-border rounded-lg px-3 py-2.5 text-sm text-theme-input-text placeholder-theme-muted/50 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-transparent transition-all">
+                    </div>
+                    
+                    <div>
+                        <label for="bio" class="block text-[10px] font-semibold uppercase tracking-wider text-theme-label mb-1.5">Bio</label>
+                        <textarea name="bio" id="bio" rows="3" maxlength="200"
+                            placeholder="Tell us about yourself"
+                            class="w-full bg-theme-input border border-theme-input-border rounded-lg px-3 py-2.5 text-sm text-theme-input-text placeholder-theme-muted/50 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-transparent transition-all">{{ profile.bio }}</textarea>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-[10px] font-semibold uppercase tracking-wider text-theme-label mb-2">Theme</label>
+                        <div class="flex gap-2">
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="theme" value="light" class="peer sr-only" {% if current_theme == "light" %}checked{% endif %}
+                                    hx-post="{% url 'profiles:update_theme' %}" hx-vals='{"theme": "light"}' hx-target="body" hx-swap="none">
+                                <div class="py-2 text-center text-sm rounded-lg border transition-all bg-theme-btn-bg border-theme-btn-border text-theme-text hover:bg-theme-hover peer-checked:bg-theme-btn-active peer-checked:text-theme-btn-active-text peer-checked:border-theme-btn-active-border font-semibold">
+                                    Light
+                                </div>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="theme" value="dark" class="peer sr-only" {% if current_theme == "dark" %}checked{% endif %}
+                                    hx-post="{% url 'profiles:update_theme' %}" hx-vals='{"theme": "dark"}' hx-target="body" hx-swap="none">
+                                <div class="py-2 text-center text-sm rounded-lg border transition-all bg-theme-btn-bg border-theme-btn-border text-theme-text hover:bg-theme-hover peer-checked:bg-theme-btn-active peer-checked:text-theme-btn-active-text peer-checked:border-theme-btn-active-border font-semibold">
+                                    Dark
+                                </div>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="theme" value="whatsapp-green" class="peer sr-only" {% if current_theme == "whatsapp-green" %}checked{% endif %}
+                                    hx-post="{% url 'profiles:update_theme' %}" hx-vals='{"theme": "whatsapp-green"}' hx-target="body" hx-swap="none">
+                                <div class="py-2 text-center text-sm rounded-lg border transition-all bg-theme-btn-bg border-theme-btn-border text-theme-text hover:bg-theme-hover peer-checked:bg-theme-btn-active peer-checked:text-theme-btn-active-text peer-checked:border-theme-btn-active-border font-semibold">
+                                    Green
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center justify-between pb-4 border-b border-theme-border">
+                        <div>
+                            <span class="block text-xs font-semibold uppercase tracking-wider text-theme-label">Public Visibility</span>
+                            <span class="text-[10px] text-theme-muted mt-0.5">Visible everywhere across links</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" name="is_visible" value="true" class="sr-only peer" {% if profile.is_visible %}checked{% endif %}>
+                            <div class="w-12 h-6 bg-theme-btn-bg border border-theme-btn-border rounded-full peer peer-focus:outline-none transition-all-200 peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-6"></div>
+                        </label>
+                    </div>
+                    
+                    <div id="profile-msg"></div>
+                    
+                    <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white py-2.5 text-sm font-bold rounded-lg transition-colors shadow-sm">
+                        Save Profile Changes
+                    </button>
+                </form>
+            </div>
+            
+            <!-- WhatsApp CTAs Card -->
+            <div class="border border-theme-border p-5 rounded-xl bg-theme-card space-y-5 shadow-sm h-full lg:col-span-1">
+                <div>
+                    <h2 class="text-base font-semibold tracking-tight">WhatsApp CTAs</h2>
+                    <p class="text-xs text-theme-muted mt-1">Add up to 5 active links. Pasted URLs auto-classify to set recommended CTAs.</p>
+                </div>
+                
+                <!-- Quick Add Link (Flex Row Form) -->
+                <form id="add-link-form" hx-post="{% url 'profiles:add_link' %}" hx-target="#links-list-container" hx-swap="innerHTML" class="flex flex-col sm:flex-row gap-3">
+                    {% csrf_token %}
+                    <input type="text" name="label" required placeholder="Button Label (e.g. Chat Support)"
+                        class="flex-1 bg-theme-input border border-theme-input-border rounded-lg px-3 py-2.5 text-sm text-theme-input-text placeholder-theme-muted/50 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-transparent transition-all">
+                    
+                    <input type="url" name="url" required placeholder="WhatsApp Link (e.g. wa.me/...)"
+                        class="flex-1 bg-theme-input border border-theme-input-border rounded-lg px-3 py-2.5 text-sm text-theme-input-text placeholder-theme-muted/50 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-transparent transition-all">
+                    
+                    <select name="surface_type" required
+                        class="bg-theme-input border border-theme-input-border rounded-lg px-3 py-2.5 text-sm text-theme-input-text focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-transparent transition-all">
+                        <option value="" disabled selected>Select Type</option>
+                        <option value="group">Group</option>
+                        <option value="community">Community</option>
+                        <option value="channel">Channel</option>
+                    </select>
+                    
+                    <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 text-sm font-bold rounded-lg transition-colors whitespace-nowrap shadow-sm">
+                        Add
+                    </button>
+                </form>
+                <div id="link-add-msg"></div>
+
+                <form id="sort-form" hx-post="{% url 'profiles:sort_links' %}" hx-target="#links-list-container" hx-swap="innerHTML" class="hidden">
+                    {% csrf_token %}
+                </form>
+                
+                <div id="links-list-container">
+                    {% include "profiles/partials/links_list.html" %}
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Row 2: Lead Notifications (Full Width Card) -->
+        <div class="border border-theme-border p-5 rounded-xl bg-theme-card space-y-4 shadow-sm">
+            <div>
+                <h2 class="text-base font-semibold tracking-tight">Lead Notifications</h2>
+                <p class="text-xs text-theme-muted mt-1">Get emails instantly when you capture leads.</p>
+            </div>
+            
+            <div id="email-verification-section">
+                {% if profile.email_verified %}
+                    {% include "profiles/partials/email_verified_section.html" %}
+                {% else %}
+                    <form hx-post="{% url 'profiles:send_email_otp' %}" hx-target="#email-verification-section" class="flex max-w-lg gap-2">
+                        {% csrf_token %}
+                        <input type="email" name="email" required placeholder="name@domain.com" value="{{ profile.verified_email|default:'' }}"
+                            class="flex-grow bg-theme-input border border-theme-input-border rounded-lg px-3 py-2 text-sm text-theme-input-text placeholder-theme-muted/50 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-transparent transition-all">
+                        <button type="submit" class="px-4 py-2 text-xs border border-theme-border rounded-lg bg-theme-btn-bg text-theme-text hover:bg-theme-hover font-semibold transition-colors whitespace-nowrap">
+                            Verify Email
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Row 3: Leads Inbox (Full Width Card) -->
+        <div class="border border-theme-border p-5 rounded-xl bg-theme-card space-y-5 shadow-sm">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="text-base font-semibold tracking-tight">Leads Inbox</h2>
+                    <p class="text-xs text-theme-muted mt-1">Real leads. Real clicks.</p>
+                </div>
+                <a href="{% url 'leads:export_leads' %}" class="px-4 py-2 border border-theme-border rounded-lg text-xs font-semibold bg-theme-btn-bg text-theme-text hover:bg-theme-hover transition-colors">
+                    Export (CSV)
+                </a>
+            </div>
+
+            <!-- Leads Filtering (Flex Row) -->
+            <div class="flex gap-3">
+                <input type="text" name="search" placeholder="Search by name, phone, email..." 
+                    hx-get="{% url 'leads:search_leads' %}" hx-trigger="keyup changed delay:300ms" hx-target="#leads-table"
+                    class="w-[80%] bg-theme-input border border-theme-input-border rounded-lg px-3 py-2 text-sm text-theme-input-text placeholder-theme-muted/50 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-transparent transition-all">
+                
+                <select name="link_filter" hx-get="{% url 'leads:search_leads' %}" hx-trigger="change" hx-target="#leads-table"
+                    class="w-[20%] bg-theme-input border border-theme-input-border rounded-lg px-3 py-2 text-sm text-theme-input-text focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-transparent transition-all font-semibold">
+                    <option value="">All CTA Buttons</option>
+                    {% for l in links %}
+                        <option value="{{ l.id }}">{{ l.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Leads Table -->
+            <div class="overflow-x-auto border border-theme-border rounded-lg bg-theme-bg">
+                <table class="min-w-full divide-y divide-theme-border text-xs text-left">
+                    <thead class="font-semibold uppercase tracking-wider bg-theme-card text-theme-label border-b border-theme-border">
+                        <tr>
+                            <th class="px-4 py-3">Lead</th>
+                            <th class="px-4 py-3">Source CTA / Surface</th>
+                            <th class="px-4 py-3">Message</th>
+                            <th class="px-4 py-3">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-theme-border text-theme-text" id="leads-table">
+                        {% include "leads/partials/leads_table_rows.html" %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Analytics Modal Backdrop -->
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+             x-show="openAnalytics" x-cloak x-transition.opacity>
+            
+            <!-- Modal Panel -->
+            <div class="max-w-lg w-full p-6 rounded-2xl shadow-2xl relative transition-all border bg-theme-card border-theme-border"
+                @click.away="openAnalytics = false">
+                
+                <!-- Close Button -->
+                <button @click="openAnalytics = false" class="absolute top-4 right-4 opacity-50 hover:opacity-100 transition-opacity text-theme-text">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+
+                <!-- Container where analytics data will load -->
+                <div id="analytics-modal-container" class="mt-4 text-theme-text">
+                    <div class="text-center py-8">
+                        <p class="text-xs opacity-50">Loading link analytics...</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('htmx:afterRequest', function(evt) {
+        if (evt.detail.successful && evt.detail.elt.id === 'add-link-form') {
+            evt.detail.elt.reset();
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% for lead in leads %}
+<tr class="hover:bg-theme-hover transition-colors">
+    <td class="px-4 py-3.5">
+        <p class="font-semibold text-theme-text">{{ lead.name }}</p>
+        <p class="text-[10px] text-theme-muted mt-0.5">{{ lead.email }} | {{ lead.whatsapp_number }}</p>
+    </td>
+    <td class="px-4 py-3.5">
+        <p class="font-semibold text-theme-text">{{ lead.link_label_snapshot }}</p>
+        <p class="text-[10px] text-theme-muted mt-0.5">{{ lead.cta_text_snapshot }}</p>
+    </td>
+    <td class="px-4 py-3.5 max-w-[200px] truncate text-theme-muted" title="{{ lead.message }}">
+        {{ lead.message|default:"-" }}
+    </td>
+    <td class="px-4 py-3.5 text-theme-muted whitespace-nowrap">
+        {{ lead.created_at|date:"Y-m-d H:i" }}
+    </td>
+</tr>
+{% empty %}
+<tr>
+    <td colspan="4" class="px-4 py-12 text-center text-theme-muted font-medium">
+        No leads captured yet. Real leads. Real clicks.
+    </td>
+</tr>
+{% endfor %}

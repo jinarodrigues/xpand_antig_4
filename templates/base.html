@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}XPAND - Your WhatsApp Profile, in one link.{% endblock %}</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS Play CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        theme: {
+                            bg: 'var(--bg-color)',
+                            text: 'var(--text-color)',
+                            card: 'var(--card-bg)',
+                            border: 'var(--border-color)',
+                            input: 'var(--input-bg)',
+                            'input-border': 'var(--input-border)',
+                            'input-text': 'var(--input-text)',
+                            label: 'var(--label-text)',
+                            muted: 'var(--muted-text)',
+                            hover: 'var(--hover-bg)',
+                            'btn-bg': 'var(--button-bg)',
+                            'btn-border': 'var(--button-border)',
+                            'btn-active': 'var(--button-active)',
+                            'btn-active-text': 'var(--button-active-text)',
+                            'btn-active-border': 'var(--button-active-border)',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    
+    <style>
+        [x-cloak] { display: none !important; }
+        :root {
+            {% if current_theme == 'light' %}
+                --bg-color: #f9fafb;
+                --text-color: #111827;
+                --card-bg: #ffffff;
+                --border-color: #e5e7eb;
+                --input-bg: #f9fafb;
+                --input-border: #d1d5db;
+                --input-text: #111827;
+                --label-text: #4b5563;
+                --muted-text: #6b7280;
+                --hover-bg: #f3f4f6;
+                --button-bg: #f3f4f6;
+                --button-border: #d1d5db;
+                --button-active: #111827;
+                --button-active-text: #ffffff;
+                --button-active-border: #111827;
+            {% elif current_theme == 'whatsapp-green' %}
+                --bg-color: #0d3b2e;
+                --text-color: #ffffff;
+                --card-bg: #0f4d3c;
+                --border-color: #065f46;
+                --input-bg: #0d3b2e;
+                --input-border: #047857;
+                --input-text: #ffffff;
+                --label-text: #d1fae5;
+                --muted-text: #a7f3d0;
+                --hover-bg: #064e3b;
+                --button-bg: #0d3b2e;
+                --button-border: #047857;
+                --button-active: #047857;
+                --button-active-text: #ffffff;
+                --button-active-border: #059669;
+            {% else %} /* dark */
+                --bg-color: #0a1628;
+                --text-color: #ffffff;
+                --card-bg: #0d1b2e;
+                --border-color: #374151;
+                --input-bg: #0a1628;
+                --input-border: #374151;
+                --input-text: #ffffff;
+                --label-text: #d1d5db;
+                --muted-text: #9ca3af;
+                --hover-bg: #1f2937;
+                --button-bg: #0a1628;
+                --button-border: #374151;
+                --button-active: #374151;
+                --button-active-text: #ffffff;
+                --button-active-border: #4b5563;
+            {% endif %}
+        }
+        body {
+            background-color: var(--bg-color) !important;
+            color: var(--text-color) !important;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="h-full flex flex-col font-sans selection:bg-emerald-500/30 bg-theme-bg text-theme-text">
+    {% block content %}{% endblock %}
+    
+    {% if request.resolver_match.view_name != 'profiles:dashboard' %}
+    <!-- Floating Theme Selector Buttons -->
+    <div class="fixed bottom-4 right-4 z-50 flex items-center gap-2 p-2 rounded-full border border-theme-border bg-theme-card shadow-lg transition-all hover:scale-105">
+        <button hx-post="{% url 'profiles:update_theme' %}" hx-vals='{"theme": "light"}' hx-target="body" hx-swap="none"
+            class="w-6 h-6 rounded-full bg-white border border-gray-300 hover:scale-110 transition-transform focus:outline-none shadow-sm {% if current_theme == 'light' %}ring-2 ring-emerald-500 ring-offset-2 ring-offset-white{% endif %}" title="Light Theme"></button>
+        <button hx-post="{% url 'profiles:update_theme' %}" hx-vals='{"theme": "dark"}' hx-target="body" hx-swap="none"
+            class="w-6 h-6 rounded-full bg-[#0a1628] border border-gray-700 hover:scale-110 transition-transform focus:outline-none shadow-sm {% if current_theme == 'dark' %}ring-2 ring-emerald-500 ring-offset-2 ring-offset-[#0a1628]{% endif %}" title="Dark Theme"></button>
+        <button hx-post="{% url 'profiles:update_theme' %}" hx-vals='{"theme": "whatsapp-green"}' hx-target="body" hx-swap="none"
+            class="w-6 h-6 rounded-full bg-[#0d3b2e] border border-emerald-800 hover:scale-110 transition-transform focus:outline-none shadow-sm {% if current_theme == 'whatsapp-green' %}ring-2 ring-emerald-500 ring-offset-2 ring-offset-[#0d3b2e]{% endif %}" title="Green Theme"></button>
+    </div>
+    {% endif %}
+
+    <script>
+        document.addEventListener('htmx:configRequest', (event) => {
+            const name = 'csrftoken';
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            if (cookieValue) {
+                event.detail.headers['X-CSRFToken'] = cookieValue;
+            }
+        });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

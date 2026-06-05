@@ -1,0 +1,10 @@
+<form hx-post="{% url 'profiles:verify_email_otp' %}" hx-target="#email-verification-section" class="flex gap-2">
+    {% csrf_token %}
+    <div class="flex-grow">
+        <input type="text" name="otp" required placeholder="Verification Code (Ex: 123456)"
+            class="w-full bg-theme-input border border-theme-input-border rounded-lg px-3 py-2 text-sm text-theme-input-text placeholder-theme-muted/50 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-transparent transition-all">
+    </div>
+    <button type="submit" class="px-4 py-2 text-xs border border-theme-border rounded-lg bg-theme-btn-bg text-theme-text hover:bg-theme-hover font-semibold transition-colors whitespace-nowrap">
+        Verify OTP
+    </button>
+</form>
